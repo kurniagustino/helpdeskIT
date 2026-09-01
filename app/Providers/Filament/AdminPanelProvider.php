@@ -10,17 +10,17 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
-use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
+use Filament\View\PanelsRenderHook;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
-use daacreators\CreatorsTicketing\TicketingPlugin;
 use App\Filament\Pages\Auth\CustomLogin;
-
+use App\Filament\Widgets\TicketStatsOverviewWidget;
+use App\Filament\Widgets\TicketDepartmentChartWidget;
+use App\Filament\Widgets\LatestTicketsWidget;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -30,13 +30,29 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->plugins([
-                TicketingPlugin::make(),
-            ])
             ->login(CustomLogin::class)
             ->colors([
-                'primary' => Color::Amber,
+                'primary' => Color::Purple,
             ])
+            ->brandName('Helpdesk Layanan Rumah Sakit')
+            ->databaseNotifications()
+            ->databaseNotificationsPolling('5s')
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn () => view('filament.hooks.pwa-head')
+            )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn () => view('filament.hooks.notification-sound')
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.hooks.mobile-bottom-nav')
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('components.pwa-install-prompt')
+            )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
@@ -44,8 +60,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
-                AccountWidget::class,
-                FilamentInfoWidget::class,
+                TicketStatsOverviewWidget::class,
+                TicketDepartmentChartWidget::class,
+                LatestTicketsWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

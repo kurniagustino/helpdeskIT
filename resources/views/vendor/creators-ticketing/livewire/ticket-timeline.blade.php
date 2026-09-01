@@ -1,73 +1,116 @@
-<div class="space-y-8 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-300 before:to-transparent">
+<div style="width: 100%; position: relative;">
     @forelse($activities as $index => $activity)
         @php
-            $isLast = $limit ? ($index === count($activities) - 1) : ($activities->hasMorePages() ? false : ($index === $activities->count() - 1));
-            $isReplyOrNote = str_contains($activity->description, 'Reply') || str_contains($activity->description, 'Internal note');
-        @endphp
-        
-        <div class="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
-            <!-- Icon -->
-            <div class="flex items-center justify-center w-10 h-10 rounded-full border border-white bg-slate-300 group-[.is-active]:bg-emerald-500 text-slate-500 group-[.is-active]:text-emerald-50 shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2">
-                <svg class="fill-current" xmlns="http://www.w3.org/2000/svg" width="12" height="10">
-                    <path fill-rule="nonzero" d="M10.422 1.257 4.655 7.025 2.553 4.923A.916.916 0 0 0 1.257 6.22l2.75 2.75a.916.916 0 0 0 1.296 0l6.415-6.416a.916.916 0 0 0-1.296-1.296Z" />
-                </svg>
-            </div>
+            $desc = $activity->description;
+            $isProof = str_contains($desc, 'Bukti') || str_contains($desc, 'tindakan');
+            $isStatus = str_contains($desc, 'Status') || str_contains($desc, 'status');
+            $isAssign = str_contains($desc, 'delegasikan') || str_contains($desc, 'assigned') || str_contains($desc, 'Teknisi') || str_contains($desc, 'assign');
+            $isReply = str_contains($desc, 'Balasan') || str_contains($desc, 'Reply') || str_contains($desc, 'Catatan') || str_contains($desc, 'note');
+            $isLast = $index === (count($activities) - 1);
             
-            <!-- Card -->
-            <div class="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-white dark:bg-gray-800 p-4 rounded border border-slate-200 dark:border-gray-700 shadow">
-                <div class="flex items-center justify-between space-x-2 mb-1">
-                    <div class="font-bold text-slate-900 dark:text-white">{{ $activity->description }}</div>
-                    <time class="font-caveat font-medium text-indigo-500 text-xs">{{ $activity->created_at->diffForHumans() }}</time>
-                </div>
-                <div class="text-slate-500 dark:text-slate-400 text-sm">
-                    <span class="font-medium text-slate-900 dark:text-white">
-                        👤 {{ $activity->user?->name ?? 'System' }}
+            $iconBg = $isProof ? '#10b981' : ($isStatus ? '#6366f1' : ($isAssign ? '#8b5cf6' : ($isReply ? '#3b82f6' : '#64748b')));
+        @endphp
+
+        <div style="position: relative; padding-left: 28px; padding-bottom: {{ $isLast ? '4px' : '20px' }};">
+            <!-- Vertical Timeline Track -->
+            @if(!$isLast)
+                <div style="position: absolute; left: 10px; top: 14px; bottom: 0; width: 2px; background-color: #e2e8f0;"></div>
+            @endif
+
+            <!-- Event Node Icon -->
+            <div style="
+                position: absolute; 
+                left: 0; 
+                top: 2px; 
+                width: 22px; 
+                height: 22px; 
+                border-radius: 50%; 
+                background-color: {{ $iconBg }}; 
+                color: #ffffff; 
+                display: flex; 
+                align-items: center; 
+                justify-content: center; 
+                font-size: 11px; 
+                box-shadow: 0 0 0 3px #ffffff, 0 1px 3px rgba(0,0,0,0.15);
+                z-index: 1;
+            ">
+                @if($isProof)
+                    📸
+                @elseif($isStatus)
+                    🏷️
+                @elseif($isAssign)
+                    👤
+                @elseif($isReply)
+                    💬
+                @else
+                    ⚡
+                @endif
+            </div>
+
+            <!-- Event Card -->
+            <div style="
+                background-color: #ffffff; 
+                border: 1px solid #e2e8f0; 
+                border-radius: 12px; 
+                padding: 12px 14px; 
+                box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+            ">
+                <!-- Header -->
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
+                    <span style="font-weight: 700; font-size: 12.5px; color: #0f172a;">
+                        {{ $activity->description }}
                     </span>
-                    
-                    @if($activity->old_value || $activity->new_value)
-                        <div class="mt-2 pt-2 border-t border-slate-100 dark:border-gray-700">
-                            @if($isReplyOrNote && $activity->new_value)
-                                <div class="bg-slate-50 dark:bg-gray-900/50 p-3 rounded text-sm text-slate-600 dark:text-slate-300 border-l-4 border-indigo-500 italic">
-                                    {!! \Illuminate\Support\Str::limit(strip_tags($activity->new_value), 150) !!}
-                                </div>
-                            @else
-                                <div class="flex flex-wrap items-center gap-2 text-xs">
-                                    @if($activity->old_value)
-                                        <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-100 dark:bg-gray-700 text-slate-600 dark:text-slate-300">
-                                            From: <strong>{{ $activity->old_value }}</strong>
-                                        </span>
-                                    @endif
-                                    
-                                    @if($activity->old_value && $activity->new_value)
-                                        <span class="text-slate-400">→</span>
-                                    @endif
-                                    
-                                    @if($activity->new_value)
-                                        <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-900/30">
-                                            To: <strong>{{ $activity->new_value }}</strong>
-                                        </span>
-                                    @endif
-                                </div>
-                            @endif
-                        </div>
-                    @endif
+                    <span style="font-size: 11px; font-weight: 600; color: #6366f1; background-color: #eef2ff; padding: 2px 8px; border-radius: 9999px; border: 1px solid #e0e7ff;">
+                        {{ $activity->created_at->diffForHumans() }}
+                    </span>
                 </div>
+
+                <!-- User & Timestamp -->
+                <div style="font-size: 11.5px; color: #64748b; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
+                    <span>Oleh: <strong style="color: #1e293b;">{{ $activity->user?->name ?? 'Sistem Helpdesk' }}</strong></span>
+                    <span>•</span>
+                    <span>{{ $activity->created_at->format('d M Y, H:i') }} WIB</span>
+                </div>
+
+                <!-- Values / Notes Box -->
+                @if($activity->old_value || $activity->new_value)
+                    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #f1f5f9;">
+                        @if($isReply && $activity->new_value)
+                            <div style="padding: 8px 10px; background-color: #f8fafc; border-left: 3px solid #6366f1; border-radius: 6px; font-size: 11.5px; color: #334155; font-style: italic;">
+                                "{!! \Illuminate\Support\Str::limit(strip_tags(\App\Helpers\TicketContentHelper::render($activity->new_value)), 120) !!}"
+                            </div>
+                        @else
+                            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px;">
+                                @if($activity->old_value)
+                                    <span style="display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px; background-color: #f1f5f9; color: #475569; border: 1px solid #e2e8f0;">
+                                        Semula: <strong style="color: #0f172a; margin-left: 4px;">{{ $activity->old_value }}</strong>
+                                    </span>
+                                    <span style="color: #94a3b8; font-weight: bold;">➔</span>
+                                @endif
+                                
+                                @if($activity->new_value)
+                                    <span style="display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px; background-color: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;">
+                                        Menjadi: <strong style="color: #047857; margin-left: 4px;">{{ $activity->new_value }}</strong>
+                                    </span>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+                @endif
             </div>
         </div>
     @empty
-        <div class="flex flex-col items-center justify-center py-12 text-center">
-            <div class="w-16 h-16 bg-slate-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
-                <svg class="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
+        <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 16px; background-color: #f8fafc; border-radius: 12px; border: 1px dashed #cbd5e1;">
+            <div style="width: 36px; height: 36px; border-radius: 50%; background-color: #e2e8f0; display: flex; align-items: center; justify-content: center; margin-bottom: 8px;">
+                <span style="font-size: 18px;">📋</span>
             </div>
-            <p class="text-sm font-medium text-slate-500 dark:text-slate-400">No activity yet</p>
-            <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Timeline will appear here as actions are taken</p>
+            <p style="font-size: 12px; font-weight: 700; color: #475569; margin: 0 0 2px 0;">Belum Ada Riwayat Aktivitas</p>
+            <p style="font-size: 11px; color: #94a3b8; margin: 0;">Seluruh jejak tindakan petugas akan otomatis tercatat di sini.</p>
         </div>
     @endforelse
-    
+
     @if(!$limit && method_exists($activities, 'hasPages') && $activities->hasPages())
-        <div class="mt-6 pt-6 border-t border-slate-200 dark:border-gray-700">
+        <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #e2e8f0;">
             {{ $activities->links() }}
         </div>
     @endif

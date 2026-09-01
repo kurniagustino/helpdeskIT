@@ -11,7 +11,7 @@ return [
     | this name in the sidebar navigation.
     |
     */
-    'navigation_group' => env('TICKETING_NAV_GROUP', 'Creators Ticketing'),
+    'navigation_group' => env('TICKETING_NAV_GROUP', 'Sistem Tiket Helpdesk'),
 
     /*
     |--------------------------------------------------------------------------
@@ -80,7 +80,7 @@ return [
     | The message shown when a user reaches their ticket limit.
     |
     */
-    'ticket_limit_message' => env('TICKET_LIMIT_MESSAGE', 'You have reached the maximum number of open tickets. Please wait for an existing ticket to be resolved before creating a new one.'),
+    'ticket_limit_message' => env('TICKET_LIMIT_MESSAGE', 'Anda telah mencapai batas maksimal pengajuan tiket yang sedang aktif. Mohon menunggu tiket sebelumnya diselesaikan terlebih dahulu oleh tim IT sebelum membuat laporan baru.'),
 
     /*
     |--------------------------------------------------------------------------
